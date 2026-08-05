@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"html/template"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,4 +131,119 @@ func validateContentFile(t *testing.T, path string) {
 	if expectedFilename != actualFilename {
 		t.Errorf("filename '%s' does not match slug '%s' (expected '%s')", actualFilename, note.Slug, expectedFilename)
 	}
+}
+
+func TestNoteTemplateBulletListRendering(t *testing.T) {
+	tmpl, err := template.ParseFS(templatesFS, "templates/note.html", "templates/footer.html")
+	if err != nil {
+		t.Fatalf("Failed to parse note template: %v", err)
+	}
+
+	tests := []struct {
+		name           string
+		note           Note
+		wantContains   []string
+		wantNotContain []string
+	}{
+		{
+			name: "unnumbered bullets by default",
+			note: Note{
+				Slug:    "unnumbered",
+				Title:   "Unnumbered Note",
+				Thesis:  "Thesis text",
+				Theme:   "default",
+				Bullets: []string{"First item", "Second item"},
+			},
+			wantContains: []string{
+				`<ul class="detail-bullets">`,
+				`<li>First item</li>`,
+				`<li>Second item</li>`,
+				`</ul>`,
+			},
+			wantNotContain: []string{
+				`<ol class="detail-bullets">`,
+				`</ol>`,
+			},
+		},
+		{
+			name: "numbered bullets when enabled",
+			note: Note{
+				Slug:            "numbered",
+				Title:           "Numbered Note",
+				Thesis:          "Thesis text",
+				Theme:           "amber",
+				BulletsNumbered: true,
+				Bullets:         []string{"Step one", "Step two"},
+			},
+			wantContains: []string{
+				`<ol class="detail-bullets">`,
+				`<li>Step one</li>`,
+				`<li>Step two</li>`,
+				`</ol>`,
+			},
+			wantNotContain: []string{
+				`<ul class="detail-bullets">`,
+				`</ul>`,
+			},
+		},
+		{
+			name: "no bullets renders no list",
+			note: Note{
+				Slug:            "empty",
+				Title:           "Empty Note",
+				Thesis:          "Thesis text",
+				Theme:           "default",
+				BulletsNumbered: true,
+			},
+			wantNotContain: []string{
+				`<ol class="detail-bullets">`,
+				`<ul class="detail-bullets">`,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := tmpl.Execute(&buf, tt.note); err != nil {
+				t.Fatalf("Failed to execute template: %v", err)
+			}
+
+			rendered := buf.String()
+			for _, want := range tt.wantContains {
+				if !strings.Contains(rendered, want) {
+					t.Errorf("expected rendered HTML to contain %q", want)
+				}
+			}
+			for _, unwanted := range tt.wantNotContain {
+				if strings.Contains(rendered, unwanted) {
+					t.Errorf("expected rendered HTML not to contain %q", unwanted)
+				}
+			}
+		})
+	}
+}
+
+func TestNoteYAMLBulletsNumbered(t *testing.T) {
+	t.Run("defaults to false when omitted", func(t *testing.T) {
+		var note Note
+		input := "slug: test\ntitle: Test\nthesis: Thesis\nbullets:\n  - One\n"
+		if err := yaml.Unmarshal([]byte(input), &note); err != nil {
+			t.Fatalf("Failed to parse YAML: %v", err)
+		}
+		if note.BulletsNumbered {
+			t.Error("expected BulletsNumbered to default to false")
+		}
+	})
+
+	t.Run("parses true when set", func(t *testing.T) {
+		var note Note
+		input := "slug: test\ntitle: Test\nthesis: Thesis\nbullets_numbered: true\nbullets:\n  - One\n"
+		if err := yaml.Unmarshal([]byte(input), &note); err != nil {
+			t.Fatalf("Failed to parse YAML: %v", err)
+		}
+		if !note.BulletsNumbered {
+			t.Error("expected BulletsNumbered to be true")
+		}
+	})
 }
