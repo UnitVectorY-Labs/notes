@@ -273,6 +273,22 @@ body {
     font-weight: bold;
 }
 
+ol.detail-bullets {
+    counter-reset: detail-bullet-counter;
+}
+
+ol.detail-bullets li {
+    counter-increment: detail-bullet-counter;
+    padding-left: 28px;
+}
+
+ol.detail-bullets li::before {
+    content: counter(detail-bullet-counter) '.';
+    color: var(--color-text-light);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
 .detail-example {
     margin: 24px 0;
     background: rgba(0, 0, 0, 0.02);

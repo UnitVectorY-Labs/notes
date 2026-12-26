@@ -32,17 +32,18 @@ type Link struct {
 
 // Note represents a single note from YAML
 type Note struct {
-	Slug     string   `yaml:"slug"`
-	Title    string   `yaml:"title"`
-	Thesis   string   `yaml:"thesis"`
-	Quote    string   `yaml:"quote"`
-	Bullets  []string `yaml:"bullets"`
-	Example  string   `yaml:"example"`
-	Diagram  string   `yaml:"diagram"`
-	Links    []Link   `yaml:"links"`
-	Tags     []string `yaml:"tags"`
-	Theme    string   `yaml:"theme"`
-	HasImage bool
+	Slug            string   `yaml:"slug"`
+	Title           string   `yaml:"title"`
+	Thesis          string   `yaml:"thesis"`
+	Quote           string   `yaml:"quote"`
+	Bullets         []string `yaml:"bullets"`
+	BulletsNumbered bool     `yaml:"bullets_numbered"`
+	Example         string   `yaml:"example"`
+	Diagram         string   `yaml:"diagram"`
+	Links           []Link   `yaml:"links"`
+	Tags            []string `yaml:"tags"`
+	Theme           string   `yaml:"theme"`
+	HasImage        bool
 }
 
 // IndexData holds data for the index template
